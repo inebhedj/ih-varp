@@ -3,19 +3,15 @@ const { pathToFileURL } = require('node:url');
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { makeTempDir, cleanupTempDirs } = require('../test-helpers/temp.js');
 const { vite } = require('../test-helpers/vite.js');
 const ihVARP = require('../lib/ih-varp.js');
 const internal = require('../lib/internal.js');
 
 const tempDirs = [];
 
-afterEach(() => {
-  while (tempDirs.length) {
-    fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
-  }
-});
+afterEach(() => cleanupTempDirs(tempDirs));
 
 function write(root, files) {
   for (const [name, content] of Object.entries(files)) {
@@ -48,10 +44,7 @@ async function build({
   plugins = [],
   emptyOutDir = true
 }) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   write(root, { 'main.js': '', ...files });
 
   const outDir = path.join(root, 'out', 'site');
@@ -165,10 +158,7 @@ describe('output', () => {
   });
 
   it('handles referenced files whose names differ only in case without FILE_NAME_CONFLICT', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': '<img src="logo.png"><img src="LOGO.png">',
       'assets/logo.png': 'logo-content'
@@ -338,16 +328,36 @@ describe('output', () => {
     );
   });
 
-  it('copies files whose names contain "#" or "?"', async () => {
+  it('copies files whose names contain "#"', async () => {
     const { copied } = await build({
       pages: {
-        'index.html': '<img src="n%231.png"><img src="sub/q%3F1.png?v=2">'
+        'index.html': '<img src="n%231.png">'
       },
-      files: assets('n#1.png', 'sub/q?1.png'),
+      files: assets('n#1.png'),
       emptyOutDir: true
     });
-    assert.deepEqual(copied, ['n#1.png', 'sub/q?1.png']);
+    assert.deepEqual(copied, ['n#1.png']);
   });
+
+  it(
+    'copies files whose names contain "?"',
+    {
+      skip:
+        process.platform === 'win32'
+          ? 'Windows forbids "?" in file names'
+          : false
+    },
+    async () => {
+      const { copied } = await build({
+        pages: {
+          'index.html': '<img src="sub/q%3F1.png?v=2">'
+        },
+        files: assets('sub/q?1.png'),
+        emptyOutDir: true
+      });
+      assert.deepEqual(copied, ['sub/q?1.png']);
+    }
+  );
 
   it('decodes named character references', async () => {
     const { copied } = await build({
@@ -394,10 +404,7 @@ describe('output', () => {
   });
 
   it('copies from assetPaths when build.copyPublicDir is false even if file exists in public/', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': '<img src="logo.png">',
       'public/logo.png': 'from-public',
@@ -427,49 +434,52 @@ describe('output', () => {
   });
 
   for (const verbose of [true, false]) {
-    it(`fails the build on unreadable referenced file when verbose is ${verbose}`, async () => {
-      const root = fs.realpathSync(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-      );
-      tempDirs.push(root);
-      write(root, {
-        'index.html': '<img src="secret.png">',
-        'assets/secret.png': 'hidden'
-      });
-      const secretPath = path.join(root, 'assets/secret.png');
-      fs.chmodSync(secretPath, 0o000);
-      const { log } = console;
-      console.log = () => {};
-      try {
-        await assert.rejects(
-          vite.build({
-            root,
-            publicDir: false,
-            logLevel: 'silent',
-            build: {
-              outDir: path.join(root, 'out', 'site'),
-              rollupOptions: { input: path.join(root, 'index.html') }
-            },
-            plugins: [
-              ihVARP({
-                assetPaths: [path.join(root, 'assets')],
-                verbose
-              })
-            ]
-          })
-        );
-      } finally {
-        console.log = log;
-        fs.chmodSync(secretPath, 0o644);
+    it(
+      `fails the build on unreadable referenced file when verbose is ${verbose}`,
+      {
+        skip:
+          process.platform === 'win32'
+            ? 'chmod 0o000 does not deny read access on Windows'
+            : false
+      },
+      async () => {
+        const root = makeTempDir(tempDirs);
+        write(root, {
+          'index.html': '<img src="secret.png">',
+          'assets/secret.png': 'hidden'
+        });
+        const secretPath = path.join(root, 'assets/secret.png');
+        fs.chmodSync(secretPath, 0o000);
+        const { log } = console;
+        console.log = () => {};
+        try {
+          await assert.rejects(
+            vite.build({
+              root,
+              publicDir: false,
+              logLevel: 'silent',
+              build: {
+                outDir: path.join(root, 'out', 'site'),
+                rollupOptions: { input: path.join(root, 'index.html') }
+              },
+              plugins: [
+                ihVARP({
+                  assetPaths: [path.join(root, 'assets')],
+                  verbose
+                })
+              ]
+            })
+          );
+        } finally {
+          console.log = log;
+          fs.chmodSync(secretPath, 0o644);
+        }
       }
-    });
+    );
   }
 
   it('skips assets whose name starts with ".." like ..a.txt with a warning even when verbose is false', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': '<a href="..a.txt">bad</a><a href="ok.txt">good</a>',
       'assets/..a.txt': 'bad',
@@ -506,10 +516,7 @@ describe('output', () => {
   });
 
   it('overwrites a large direct file when size matches and dest mtime is newer but content differs', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     const limit = internal.LARGE_FILE;
     internal.LARGE_FILE = 1024;
     const size = internal.LARGE_FILE + 1024;
@@ -562,10 +569,7 @@ describe('output', () => {
   });
 
   it('treats ..a.txt inside publicDir as inside the directory (not outside)', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': '<a href="..a.txt">link</a>',
       'public/..a.txt': 'from-public',
@@ -597,10 +601,7 @@ describe('output', () => {
   });
 
   it('never copies .env, .env.*, *.pem, or *.crt files (including in comments) and warns even when verbose is false', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html':
         '<!-- <img src=".env.local"><a href=".ENV"></a><a href="cert.PEM"></a><a href="ca.crt"></a> --><a href="ok.txt">ok</a>',
@@ -646,10 +647,7 @@ describe('output', () => {
 });
 
 function project(files) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   for (const [name, content] of Object.entries({
     'src/main.js': '',
     ...files
@@ -753,10 +751,7 @@ describe('warnings and verbose option', () => {
 });
 
 function usrProject(files) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   for (const [name, content] of Object.entries(files)) {
     const file = path.join(root, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -882,13 +877,14 @@ describe('ESM and CJS usage', () => {
 describe('packed npm tarball', () => {
   it('contains only the required files and installs nothing else in an empty project', () => {
     const pkgRoot = path.resolve(__dirname, '..');
-    const packDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-pack-'));
-    tempDirs.push(packDir);
+    const packDir = makeTempDir(tempDirs, 'ihvarp-pack-');
+    const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const npmShell = process.platform === 'win32';
 
     const tgzName = execFileSync(
-      'npm',
+      npmCmd,
       ['pack', '--pack-destination', packDir, '--silent'],
-      { cwd: pkgRoot, encoding: 'utf8' }
+      { cwd: pkgRoot, encoding: 'utf8', shell: npmShell }
     ).trim();
     const tgzPath = path.join(packDir, tgzName);
 
@@ -916,9 +912,10 @@ describe('packed npm tarball', () => {
     const appDir = usrProject({
       'package.json': JSON.stringify({ name: 'empty-app', private: true })
     });
-    execFileSync('npm', ['install', '--offline', tgzPath], {
+    execFileSync(npmCmd, ['install', '--offline', tgzPath], {
       cwd: appDir,
-      stdio: 'pipe'
+      stdio: 'pipe',
+      shell: npmShell
     });
 
     const installed = fs

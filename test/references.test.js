@@ -1,19 +1,15 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { makeTempDir, cleanupTempDirs } = require('../test-helpers/temp.js');
 const { vite } = require('../test-helpers/vite.js');
 const ihVARP = require('../lib/ih-varp.js');
 const internal = require('../lib/internal.js');
 
 const tempDirs = [];
 
-afterEach(() => {
-  while (tempDirs.length) {
-    fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
-  }
-});
+afterEach(() => cleanupTempDirs(tempDirs));
 
 function write(root, files) {
   for (const [name, content] of Object.entries(files)) {
@@ -46,10 +42,7 @@ async function build({
   plugins = [],
   emptyOutDir = true
 }) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   write(root, { 'main.js': '', ...files });
 
   const outDir = path.join(root, 'out', 'site');
@@ -202,10 +195,7 @@ describe('reference detection', () => {
 });
 
 function project(files) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   for (const [name, content] of Object.entries({
     'src/main.js': '',
     ...files

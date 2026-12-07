@@ -3,24 +3,17 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { makeTempDir, cleanupTempDirs } = require('../test-helpers/temp.js');
 const { vite } = require('../test-helpers/vite.js');
 const ihVARP = require('../lib/ih-varp.js');
 
 const tempDirs = [];
 
-afterEach(() => {
-  while (tempDirs.length) {
-    fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
-  }
-});
+afterEach(() => cleanupTempDirs(tempDirs));
 
 function project(files) {
-  const root = fs.realpathSync(
-    fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-  );
-  tempDirs.push(root);
+  const root = makeTempDir(tempDirs);
   for (const [name, content] of Object.entries(files)) {
     const file = path.join(root, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -657,40 +650,49 @@ describe('with Vite dev server', () => {
   });
 
   for (const verbose of [true, false]) {
-    it(`returns an error response and warns without crashing when a referenced file is unreadable (chmod 000, verbose: ${verbose})`, async () => {
-      const root = project({
-        'index.html':
-          '<!doctype html><html><body><img src="secret.png"></body></html>',
-        'assets/secret.png': 'hidden'
-      });
-      const secretPath = path.join(root, 'assets/secret.png');
-      fs.chmodSync(secretPath, 0o000);
-
-      const warnings = [];
-      const { log, warn } = console;
-      console.log = () => {};
-      console.warn = (line) => warnings.push(String(line));
-      try {
-        await withServer(root, '/', { verbose }, async (origin) => {
-          const res = await fetch(`${origin}/secret.png`, {
-            headers: { accept: 'image/png' }
-          });
-          assert.ok(
-            res.status >= 400,
-            `Expected error status, got ${res.status}`
-          );
+    it(
+      `returns an error response and warns without crashing when a referenced file is unreadable (chmod 000, verbose: ${verbose})`,
+      {
+        skip:
+          process.platform === 'win32'
+            ? 'chmod 0o000 does not deny read access on Windows'
+            : false
+      },
+      async () => {
+        const root = project({
+          'index.html':
+            '<!doctype html><html><body><img src="secret.png"></body></html>',
+          'assets/secret.png': 'hidden'
         });
-      } finally {
-        fs.chmodSync(secretPath, 0o644);
-        console.log = log;
-        console.warn = warn;
-      }
+        const secretPath = path.join(root, 'assets/secret.png');
+        fs.chmodSync(secretPath, 0o000);
 
-      assert.ok(
-        warnings.some((w) => w.includes('secret.png')),
-        `Expected warning for unreadable secret.png, got: ${warnings.join('; ')}`
-      );
-    });
+        const warnings = [];
+        const { log, warn } = console;
+        console.log = () => {};
+        console.warn = (line) => warnings.push(String(line));
+        try {
+          await withServer(root, '/', { verbose }, async (origin) => {
+            const res = await fetch(`${origin}/secret.png`, {
+              headers: { accept: 'image/png' }
+            });
+            assert.ok(
+              res.status >= 400,
+              `Expected error status, got ${res.status}`
+            );
+          });
+        } finally {
+          fs.chmodSync(secretPath, 0o644);
+          console.log = log;
+          console.warn = warn;
+        }
+
+        assert.ok(
+          warnings.some((w) => w.includes('secret.png')),
+          `Expected warning for unreadable secret.png, got: ${warnings.join('; ')}`
+        );
+      }
+    );
   }
 
   it('serves a newly added reference after another HTML page is saved in dev server', async () => {

@@ -1,18 +1,14 @@
 const { describe, it, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
+const { makeTempDir, cleanupTempDirs } = require('../test-helpers/temp.js');
 const { vite } = require('../test-helpers/vite.js');
 const ihVARP = require('../lib/ih-varp.js');
 
 const tempDirs = [];
 
-afterEach(() => {
-  while (tempDirs.length) {
-    fs.rmSync(tempDirs.pop(), { recursive: true, force: true });
-  }
-});
+afterEach(() => cleanupTempDirs(tempDirs));
 
 function write(root, files) {
   for (const [name, content] of Object.entries(files)) {
@@ -45,10 +41,7 @@ describe('watch mode', () => {
     during,
     until
   }) {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': `<img ${attr}="${reference}">`,
       ...files
@@ -166,38 +159,47 @@ describe('watch mode', () => {
   });
 
   for (const verbose of [true, false]) {
-    it(`survives an unreadable file update in watch mode and warns (verbose: ${verbose})`, async () => {
-      const warnings = [];
-      const { log, warn } = console;
-      console.log = () => {};
-      console.warn = (line) => warnings.push(String(line));
-      let lockedPath;
-      try {
-        await watch({
-          files: { 'assets/a.txt': 'one' },
-          reference: 'a.txt',
-          assetDir: 'assets',
-          options: { verbose },
-          during: (dir) => {
-            lockedPath = path.join(dir, 'assets/a.txt');
-            fs.writeFileSync(lockedPath, 'two');
-            fs.chmodSync(lockedPath, 0o000);
-          },
-          until: () => warnings.some((w) => w.includes('a.txt'))
-        });
-      } finally {
-        if (lockedPath && fs.existsSync(lockedPath)) {
-          fs.chmodSync(lockedPath, 0o644);
+    it(
+      `survives an unreadable file update in watch mode and warns (verbose: ${verbose})`,
+      {
+        skip:
+          process.platform === 'win32'
+            ? 'chmod 0o000 does not deny read access on Windows'
+            : false
+      },
+      async () => {
+        const warnings = [];
+        const { log, warn } = console;
+        console.log = () => {};
+        console.warn = (line) => warnings.push(String(line));
+        let lockedPath;
+        try {
+          await watch({
+            files: { 'assets/a.txt': 'one' },
+            reference: 'a.txt',
+            assetDir: 'assets',
+            options: { verbose },
+            during: (dir) => {
+              lockedPath = path.join(dir, 'assets/a.txt');
+              fs.writeFileSync(lockedPath, 'two');
+              fs.chmodSync(lockedPath, 0o000);
+            },
+            until: () => warnings.some((w) => w.includes('a.txt'))
+          });
+        } finally {
+          if (lockedPath && fs.existsSync(lockedPath)) {
+            fs.chmodSync(lockedPath, 0o644);
+          }
+          console.log = log;
+          console.warn = warn;
         }
-        console.log = log;
-        console.warn = warn;
-      }
 
-      assert.ok(
-        warnings.some((w) => w.includes('a.txt')),
-        `Expected warning for unreadable a.txt, got: ${warnings.join('; ')}`
-      );
-    });
+        assert.ok(
+          warnings.some((w) => w.includes('a.txt')),
+          `Expected warning for unreadable a.txt, got: ${warnings.join('; ')}`
+        );
+      }
+    );
   }
 
   it('logs copied files in watch mode when verbose is true and stays silent when false', async () => {
@@ -438,10 +440,7 @@ describe('watch mode', () => {
       return result;
     };
     try {
-      const root = fs.realpathSync(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-      );
-      tempDirs.push(root);
+      const root = makeTempDir(tempDirs);
       write(root, {
         'index.html': '<img src="late.txt"><img src="first.txt">',
         'assets/first.txt': 'first'
@@ -512,10 +511,7 @@ describe('watch mode', () => {
     ]
   ]) {
     it(`${label} and keeps watching subsequent saves`, async () => {
-      const root = fs.realpathSync(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-dir-'))
-      );
-      tempDirs.push(root);
+      const root = makeTempDir(tempDirs, 'ihvarp-dir-');
       write(root, {
         'index.html': '<img data-src="sub/a.txt">',
         'assets/sub/a.txt': 'one'
@@ -571,10 +567,7 @@ describe('watch mode', () => {
     const { warn } = console;
     console.warn = (...args) => warnings.push(args.map(String).join(' '));
     try {
-      const root = fs.realpathSync(
-        fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-werr-'))
-      );
-      tempDirs.push(root);
+      const root = makeTempDir(tempDirs, 'ihvarp-werr-');
       write(root, {
         'index.html': '<img data-src="a.txt">',
         'assets/a.txt': 'one'
@@ -619,10 +612,7 @@ describe('watch mode', () => {
   });
 
   it('keeps watching after a writeDirectFile error in writeBundle', async () => {
-    const base = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-werr2-'))
-    );
-    tempDirs.push(base);
+    const base = makeTempDir(tempDirs, 'ihvarp-werr2-');
     const root = path.join(base, 'project');
     const outDir = path.join(base, 'out', 'site');
     write(root, {
@@ -666,10 +656,7 @@ describe('watch mode', () => {
   });
 
   it('updates all outputs when rollupOptions.output is an array in watch mode', async () => {
-    const base = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-multi-'))
-    );
-    tempDirs.push(base);
+    const base = makeTempDir(tempDirs, 'ihvarp-multi-');
     const root = path.join(base, 'project');
     write(root, {
       'index.html': '<img data-src="a.txt">',
@@ -731,10 +718,7 @@ describe('watch mode', () => {
   });
 
   it('retries failed watch write on next watch update', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-retry-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs, 'ihvarp-retry-');
     write(root, {
       'index.html': '<img data-src="a.txt"><img data-src="b.txt">',
       'assets/a.txt': 'a1',
@@ -782,10 +766,7 @@ describe('watch mode', () => {
   });
 
   it('restores externally deleted output file on next watch update', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-delout-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs, 'ihvarp-delout-');
     write(root, {
       'index.html': '<img data-src="a.txt"><img data-src="b.txt">',
       'assets/a.txt': 'a1',
@@ -822,10 +803,7 @@ describe('watch mode', () => {
   });
 
   it('writes remaining direct files and retries failed ones when an earlier direct file errors in writeBundle', async () => {
-    const base = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-werr3-'))
-    );
-    tempDirs.push(base);
+    const base = makeTempDir(tempDirs, 'ihvarp-werr3-');
     const root = path.join(base, 'project');
     const outDir = path.join(base, 'out', 'site');
     const secondOut = path.join(base, 'out', 'two.txt');
@@ -890,10 +868,7 @@ describe('watch mode', () => {
       return origWatch(...args);
     };
     console.warn = (...args) => warnings.push(args.map(String).join(' '));
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-enospc-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs, 'ihvarp-enospc-');
     write(root, {
       'index.html': '<img data-src="a.txt">',
       'assets/a.txt': 'a1'
@@ -941,10 +916,7 @@ describe('watch mode', () => {
   });
 
   it('updates output when a shadowed source is deleted and falls back to an unchanged higher-level source', async () => {
-    const root = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'ihvarp-'))
-    );
-    tempDirs.push(root);
+    const root = makeTempDir(tempDirs);
     write(root, {
       'index.html': '<img data-src="x.txt">',
       'sub/page.html': '<img data-src="x.txt">',

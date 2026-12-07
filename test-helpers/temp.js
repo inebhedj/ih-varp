@@ -1,0 +1,26 @@
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+function makeTempDir(tempDirs = null, prefix = 'ihvarp-') {
+  const dir = fs.realpathSync.native(
+    fs.mkdtempSync(path.join(os.tmpdir(), prefix))
+  );
+  if (tempDirs) {
+    tempDirs.push(dir);
+  }
+  return dir;
+}
+
+function cleanupTempDirs(tempDirs) {
+  while (tempDirs.length) {
+    fs.rmSync(tempDirs.pop(), {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 50
+    });
+  }
+}
+
+module.exports = { makeTempDir, cleanupTempDirs };
