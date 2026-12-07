@@ -12,12 +12,12 @@ function makeTempDir(tempDirs = null, prefix = 'ihvarp-') {
   return dir;
 }
 
-function cleanupTempDirs(tempDirs) {
+async function cleanupTempDirs(tempDirs) {
   while (tempDirs.length) {
-    fs.rmSync(tempDirs.pop(), {
+    await fs.promises.rm(tempDirs.pop(), {
       recursive: true,
       force: true,
-      maxRetries: 5,
+      maxRetries: 10,
       retryDelay: 50
     });
   }

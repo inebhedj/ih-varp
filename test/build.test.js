@@ -892,7 +892,7 @@ describe('packed npm tarball', () => {
       encoding: 'utf8'
     })
       .trim()
-      .split('\n')
+      .split(/\r?\n/)
       .sort();
 
     assert.deepEqual(tarList, [

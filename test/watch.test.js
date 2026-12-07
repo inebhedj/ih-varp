@@ -517,6 +517,9 @@ describe('watch mode', () => {
         'assets/sub/a.txt': 'one'
       });
       const outFile = path.join(root, 'out/site/sub/a.txt');
+      const warnings = [];
+      const { warn } = console;
+      console.warn = (...args) => warnings.push(args.join(' '));
       const watcher = await vite.build({
         root,
         publicDir: false,
@@ -547,7 +550,13 @@ describe('watch mode', () => {
           () => fs.readFileSync(outFile, 'utf8') === 'three'
         );
         assert.equal(secondOk, true, 'output did not update to "three"');
+        assert.equal(
+          warnings.some((w) => w.includes('watch error')),
+          false,
+          `Unexpected watch error warning: ${warnings.join('; ')}`
+        );
       } finally {
+        console.warn = warn;
         await watcher.close();
       }
     });
