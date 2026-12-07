@@ -49,7 +49,7 @@ During `vite build`, Vite's built-in HTML plugin inspects `<link rel="stylesheet
 
 ## Requirements
 
-- Node.js `^18.0.0 || ^20.19.0 || >=22.12.0` (under Node 18, only Vite 6 can be used because Vite 7 and 8 require Node 20.19+; untested: Windows)
+- Node.js `^18.0.0 || ^20.19.0 || >=22.12.0` (under Node 18, only Vite 6 can be used because Vite 7 and 8 require Node 20.19+)
 - npm `>=10.8.2`
 - Vite 6, 7, or 8
 

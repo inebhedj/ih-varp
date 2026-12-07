@@ -37,7 +37,7 @@
   "watchMode": "In vite build --watch, changes to copied source files and newly created missing referenced files are synced to the output without infinite rebuilds.",
   "viteWarnings": "During vite build, Vite's built-in HTML plugin may warn on <link rel=\"stylesheet\" href=\"...\"> (\"doesn't exist at build time\") or non-module <script src=\"...\"> (\"can't be bundled without type=\\\"module\\\"\") before ihVARP copies the files in generateBundle.",
   "requirementsTitle": "requirements",
-  "reqNode": "Node.js ^18.0.0 || ^20.19.0 || >=22.12.0 (under Node 18, only Vite 6 can be used because Vite 7 and 8 require Node 20.19+; untested: Windows)",
+  "reqNode": "Node.js ^18.0.0 || ^20.19.0 || >=22.12.0 (under Node 18, only Vite 6 can be used because Vite 7 and 8 require Node 20.19+)",
   "reqNpm": "npm version >=10.8.2",
   "reqVite": "Vite 6, 7, or 8",
   "installTitle": "installation",

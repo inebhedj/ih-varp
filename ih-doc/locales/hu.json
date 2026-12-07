@@ -37,7 +37,7 @@
   "watchMode": "A vite build --watch módban a másolt forrásfájlok változását és a később megjelenő hiányzó fájlokat végtelen újrafordítás nélkül szinkronizálja a kimenetbe.",
   "viteWarnings": "A vite build során a Vite beépített HTML pluginja figyelmeztetést írhat a <link rel=\"stylesheet\" href=\"...\"> (\"doesn't exist at build time\") és a nem module <script src=\"...\"> (\"can't be bundled without type=\\\"module\\\"\") hivatkozásokra, mielőtt az ihVARP a generateBundle fázisban átmásolja a fájlokat.",
   "requirementsTitle": "követelmények",
-  "reqNode": "Node.js ^18.0.0 || ^20.19.0 || >=22.12.0 (Node 18 alatt csak a Vite 6 használható, mert a Vite 7 és 8 maga követeli meg a Node 20.19-et vagy újabbat; nem kipróbált: Windows)",
+  "reqNode": "Node.js ^18.0.0 || ^20.19.0 || >=22.12.0 (Node 18 alatt csak a Vite 6 használható, mert a Vite 7 és 8 maga követeli meg a Node 20.19-et vagy újabbat)",
   "reqNpm": "npm verzió >=10.8.2",
   "reqVite": "Vite 6, 7 vagy 8",
   "installTitle": "telepítés",
