@@ -1,0 +1,21 @@
+{
+  "slug": "ih-varp",
+  "name": "ihVarp",
+  "fullName": "IH Vite Assets Replicator Plugin (ihVARP)",
+  "status": "stable",
+  "installCommand": "npm install --save-dev @inebhedj/ih-varp",
+  "supportedLanguages": ["en", "hu"],
+  "githubUrl": "https://github.com/inebhedj/ih-varp",
+  "maskIconColor": "#00b0ff",
+  "startYear": 2026,
+  "thumbnail": "/ih-varp/ih-varp.png",
+  "tags": [
+    "vite",
+    "vite-plugin",
+    "plugin",
+    "assets",
+    "html",
+    "build-tools",
+    "nodejs"
+  ]
+}

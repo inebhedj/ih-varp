@@ -1,0 +1,85 @@
+{
+  "name": "@inebhedj/ih-varp",
+  "version": "1.0.0",
+  "description": "IH Vite Assets Replicator Plugin (ihVARP) - A Vite plugin for copying assets referenced in HTML files.",
+  "main": "lib/ih-varp.js",
+  "types": "lib/ih-varp.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/ih-varp.d.mts",
+        "default": "./lib/ih-varp.mjs"
+      },
+      "require": {
+        "types": "./lib/ih-varp.d.ts",
+        "default": "./lib/ih-varp.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "publish:npm": "npm login && npm publish --access public",
+    "test": "node --test",
+    "lint": "eslint .",
+    "prepublishOnly": "npm run lint && npm test"
+  },
+  "keywords": [
+    "javascript",
+    "vanilla-javascript",
+    "vanilla-js",
+    "vite",
+    "vite-plugin",
+    "plugin",
+    "assets",
+    "copy",
+    "html",
+    "inebhedj"
+  ],
+  "author": {
+    "name": "VELKEI Tamás (vt / cjvt) @inebhedj",
+    "email": "inebhedj@inebhedj.hu",
+    "url": "https://github.com/inebhedj/"
+  },
+  "homepage": "https://inebhedj.hu/ih-varp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inebhedj/ih-varp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/inebhedj/ih-varp/issues"
+  },
+  "license": "MPL-2.0",
+  "engines": {
+    "node": "^18.0.0 || ^20.19.0 || >=22.12.0",
+    "npm": ">=10.8.2"
+  },
+  "files": [
+    "lib/ih-varp.js",
+    "lib/ih-varp.mjs",
+    "lib/ih-varp.d.ts",
+    "lib/ih-varp.d.mts",
+    "lib/html-tags.js",
+    "lib/entities.json",
+    "lib/internal.js",
+    "lib/watch.js"
+  ],
+  "peerDependencies": {
+    "vite": "^6.0.0 || ^7.0.0 || ^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.16.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "globals": "^15.15.0",
+    "prettier": "^3.4.1",
+    "vite": "^8.4.1",
+    "vite6": "npm:vite@^6.4.6",
+    "vite7": "npm:vite@^7.3.8"
+  }
+}
