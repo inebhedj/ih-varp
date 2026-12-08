@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+
+- Removed top-level `export` from `IhVarpOptions` in `lib/ih-varp.d.ts` so `export = ihVARP` compiles without `TS2309` when `skipLibCheck` is disabled.
+
 ## 1.0.0
 
 ### Added

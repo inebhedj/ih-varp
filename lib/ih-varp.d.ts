@@ -1,6 +1,6 @@
 import type { Plugin } from 'vite';
 
-export interface IhVarpOptions {
+interface IhVarpOptions {
   assetPaths?: string | string[];
   exceptHTML?: string | string[];
   exceptAssets?: string | string[];

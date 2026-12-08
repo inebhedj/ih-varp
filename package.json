@@ -1,6 +1,6 @@
 {
   "name": "@inebhedj/ih-varp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "IH Vite Assets Replicator Plugin (ihVARP) - A Vite plugin for copying assets referenced in HTML files.",
   "main": "lib/ih-varp.js",
   "types": "lib/ih-varp.d.ts",
@@ -20,7 +20,8 @@
   "scripts": {
     "publish:npm": "npm login && npm publish --access public",
     "test": "node --test",
-    "lint": "eslint .",
+    "lint": "eslint . && npm run typecheck",
+    "typecheck": "tsc --noEmit --strict --target esnext --module nodenext --moduleResolution nodenext lib/ih-varp.d.ts lib/ih-varp.d.mts",
     "prepublishOnly": "npm run lint && npm test"
   },
   "keywords": [
@@ -73,11 +74,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.11",
     "eslint": "^9.16.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
     "globals": "^15.15.0",
     "prettier": "^3.4.1",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite6": "npm:vite@^6.4.6",
     "vite7": "npm:vite@^7.3.8"
